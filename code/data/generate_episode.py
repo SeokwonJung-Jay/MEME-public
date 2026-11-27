@@ -565,20 +565,22 @@ def build_chain(root, adj, entity_lookup,
     random.shuffle(one_hop_targets)
     task_a_targets = one_hop_targets[:num_task_a_1hop]
     remaining_1h = one_hop_targets[num_task_a_1hop:]
-    task_b_targets = remaining_1h[:num_task_b_1hop]
 
     # Step 4: Assign Task A/B (2-hop, only when available)
+    task_a_2h, task_b_2h = [], []
     if two_hop_targets:
         random.shuffle(two_hop_targets)
-        # A 2-hop Task A target declares a replacement value for its middle node.
-        # If that middle is the 1-hop Task B (Absence) target, the declared value
-        # contradicts the Absence gold ("Uncertain") -- MEME-public issue #2.
-        abs_1hop = {t["entity"] for t in task_b_targets}
-        task_a_2h = [t for t in two_hop_targets if t["source"] not in abs_1hop][:num_task_a_2hop]
-        remaining_2h = [t for t in two_hop_targets if t not in task_a_2h]
+        task_a_2h = two_hop_targets[:num_task_a_2hop]
+        remaining_2h = two_hop_targets[num_task_a_2hop:]
         task_b_2h = remaining_2h[:num_task_b_2hop]
-        task_a_targets += task_a_2h
-        task_b_targets += task_b_2h
+
+    # A 2-hop Task A target declares a replacement value for its middle node, so
+    # that middle cannot be the 1-hop Task B (Absence) target, whose gold is
+    # "Uncertain" -- MEME-public issue #2. Pick the next 1-hop entity instead.
+    declared_middles = {t["source"] for t in task_a_2h}
+    task_b_targets = [t for t in remaining_1h if t["entity"] not in declared_middles][:num_task_b_1hop]
+    task_a_targets += task_a_2h
+    task_b_targets += task_b_2h
 
     return {
         "task_a_targets": task_a_targets,
