@@ -570,8 +570,12 @@ def build_chain(root, adj, entity_lookup,
     # Step 4: Assign Task A/B (2-hop, only when available)
     if two_hop_targets:
         random.shuffle(two_hop_targets)
-        task_a_2h = two_hop_targets[:num_task_a_2hop]
-        remaining_2h = two_hop_targets[num_task_a_2hop:]
+        # A 2-hop Task A target declares a replacement value for its middle node.
+        # If that middle is the 1-hop Task B (Absence) target, the declared value
+        # contradicts the Absence gold ("Uncertain") -- MEME-public issue #2.
+        abs_1hop = {t["entity"] for t in task_b_targets}
+        task_a_2h = [t for t in two_hop_targets if t["source"] not in abs_1hop][:num_task_a_2hop]
+        remaining_2h = [t for t in two_hop_targets if t not in task_a_2h]
         task_b_2h = remaining_2h[:num_task_b_2hop]
         task_a_targets += task_a_2h
         task_b_targets += task_b_2h
